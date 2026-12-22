@@ -1,0 +1,17 @@
+title = "SSO portal gitleaks config"
+
+# Keep the default gitleaks rules and add path exclusions for local, generated,
+# and separate-project files that are not committed to this repository.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Local, generated and separate-project paths"
+paths = [
+    '''(^|/)\.git/''',
+    '''(^|/)app1/''',
+    '''(^|/)node_modules/''',
+    '''(^|/)public/build/''',
+    '''(^|/)\.env$''',
+    '''(^|/)storage/oauth-(private|public)\.key$''',
+]
