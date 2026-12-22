@@ -1,0 +1,67 @@
+name: SSO Portal CI
+
+on:
+  push:
+  pull_request:
+
+# A newer push to the same branch makes the in-flight run irrelevant.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Quality checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # Installed up front so check.sh does not need to do it, and so a lockfile
+      # mismatch fails here with a clear error instead of midway through the gate.
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run the gate
+        run: ./check.sh
+
+  security:
+    name: Security scans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # The application requires Go 1.27. Pin it here too so `go install` of
+      # the scanners does not trigger a surprise toolchain download.
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      # Separate job on purpose: govulncheck and gosec download a vulnerability
+      # database and toolchain, so a network outage fails this job rather than
+      # the main gate.
+      - name: Run security scans
+        run: ./security.sh
