@@ -1,7 +1,6 @@
 name: SSO Portal CI
 
 on:
-  push:
   pull_request:
 
 # A newer push to the same branch makes the in-flight run irrelevant.
