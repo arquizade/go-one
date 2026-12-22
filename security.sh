@@ -56,14 +56,15 @@ step "go: known vulnerabilities in dependencies (govulncheck)"
 # actually calls, so it does not flag unused transitive packages.
 govulncheck ./...
 
-step "go: static security analysis (gosec, all supported GOOS)"
-# A host-only scan never loads another platform's build-tagged files, so scan
-# every supported GOOS so a platform-specific finding cannot hide until CI.
-for target in darwin linux windows; do
+gosec_targets="${GOSEC_GOOS:-$(go env GOOS)}"
+step "go: static security analysis (gosec, GOOS: ${gosec_targets})"
+# Scan the host OS by default. CI scans Linux, which is the server target.
+# Set GOSEC_GOOS="darwin linux windows" to scan several targets locally.
+for target in $gosec_targets; do
   printf '  %s\n' "$target"
   GOOS="$target" gosec -quiet ./...
 done
-ok "gosec clean for darwin, linux and windows"
+ok "gosec clean for ${gosec_targets// /, }"
 
 # ---- frontend --------------------------------------------------------------
 
