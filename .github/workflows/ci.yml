@@ -15,6 +15,22 @@ jobs:
     checks:
         name: Quality checks
         runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:17-alpine
+                env:
+                    POSTGRES_USER: postgres
+                    POSTGRES_PASSWORD: postgres
+                    POSTGRES_DB: laravel
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres -d laravel"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/laravel
         steps:
             - uses: actions/checkout@v5
 
@@ -58,6 +74,14 @@ jobs:
 
             - name: Install frontend dependencies
               run: npm ci
+
+            # Building the scanners from source is slow. Restore them on later
+            # runs; the key changes when the pinned versions in security.sh change.
+            - name: Cache security scanners
+              uses: actions/cache@v4
+              with:
+                  path: ~/go/bin
+                  key: ${{ runner.os }}-security-scanners-${{ hashFiles('security.sh') }}
 
             # Separate job on purpose: govulncheck and gosec download a vulnerability
             # database and toolchain, so a network outage fails this job rather than
