@@ -1,0 +1,84 @@
+version: '2'
+
+linters:
+    default: standard # errcheck, govet, ineffassign, staticcheck, unused
+    enable:
+        # bugs
+        - bodyclose
+        - contextcheck
+        - durationcheck
+        - errorlint
+        - exhaustive
+        - forcetypeassert
+        - makezero
+        - musttag
+        - nilerr
+        - noctx
+        - rowserrcheck
+        - sqlclosecheck
+        # same style everywhere
+        - copyloopvar
+        - errname
+        - gocritic
+        - intrange
+        - misspell
+        - modernize
+        - predeclared
+        - revive
+        - unconvert
+        - unparam
+        - usestdlibvars
+        # readability and design
+        - cyclop
+        - funlen
+        - gochecknoglobals
+        - gochecknoinits
+        - nestif
+        - nolintlint
+    settings:
+        errcheck:
+            check-type-assertions: true
+            check-blank: true
+        exhaustive:
+            default-signifies-exhaustive: false
+        cyclop:
+            max-complexity: 10
+        funlen:
+            lines: 60
+            statements: 40
+        nestif:
+            min-complexity: 4
+        nolintlint:
+            require-explanation: true
+            require-specific: true
+        revive:
+            rules:
+                # This project writes comments only for a non-obvious "why". Doc
+                # comments on every package and exported name add noise, not clarity.
+                - name: package-comments
+                  disabled: true
+                - name: exported
+                  disabled: true
+    exclusions:
+        rules:
+            - path: _test\.go
+              linters: [funlen, cyclop]
+
+formatters:
+    enable:
+        - gofumpt
+        - gci
+    settings:
+        gofumpt:
+            # Without this, `golangci-lint run` groups imports differently from
+            # `golangci-lint fmt` (it does not read the module path from go.mod).
+            module-path: app
+        gci:
+            sections:
+                - standard
+                - default
+                - localmodule
+
+issues:
+    max-issues-per-linter: 0
+    max-same-issues: 0

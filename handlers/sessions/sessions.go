@@ -3,16 +3,15 @@ package sessions
 import (
 	"strings"
 
+	passportoidc "github.com/adrum/laravel-go-passport-oidc"
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/rate"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
-
-	passportoidc "github.com/adrum/laravel-go-passport-oidc"
-	"go.laravel.com/db"
 
 	"app/models"
 	"app/support/passwords"

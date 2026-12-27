@@ -6,6 +6,7 @@ import (
 	"app/models"
 )
 
+//nolint:gochecknoglobals // Framework factory, imported by tests and seeders.
 var User = factory.New(func(fake *factory.Faker) models.User {
 	return models.User{
 		Name:            fake.Name(),

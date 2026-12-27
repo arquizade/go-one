@@ -39,6 +39,14 @@ jobs:
                   go-version-file: go.mod
                   cache: true
 
+            # Building golangci-lint from source is slow. Restore it on later
+            # runs; the key changes when the pinned version in check.sh changes.
+            - name: Cache Go tools
+              uses: actions/cache@v4
+              with:
+                  path: ~/go/bin
+                  key: ${{ runner.os }}-go-tools-${{ hashFiles('check.sh') }}
+
             - uses: actions/setup-node@v4
               with:
                   node-version: '24'

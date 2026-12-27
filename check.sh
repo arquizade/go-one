@@ -3,14 +3,22 @@
 # One-command verification for the portal (root project, excluding app1/).
 #
 # Order matters: the frontend builds public/build, and the Go tests render the
-# Inertia root view against it. Every step runs without a pipe so the script
-# exits with the status of the command that actually failed.
+# Inertia root view against it. Pipefail is on, so a failure inside a pipe also
+# fails the script.
 #
 #   ./check.sh
 #
 set -euo pipefail
 
 cd "$(dirname "$0")"
+export PATH="$(go env GOPATH)/bin:$PATH"
+
+# Pinned so CI and laptops report the same findings.
+GOLANGCI_LINT_VERSION="v2.16.0"
+
+# Statement-coverage floor in percent. The project starts at 20%.
+COVERAGE="${COVERAGE:-20}"
+
 if [ -t 1 ]; then
   bold=$'\033[1m'
   red=$'\033[31m'
@@ -50,13 +58,21 @@ npm run build
 
 # ---- Go --------------------------------------------------------------------
 
-step "go: gofmt"
-unformatted="$(find . \( -path ./app1 -o -path ./node_modules -o -path ./vendor -o -path ./.git \) -prune -o -name '*.go' -exec gofmt -l {} +)"
-if [ -n "$unformatted" ]; then
-  printf '%s\n' "$unformatted" >&2
-  die "unformatted files (fix with: gofmt -w <file>)"
+step "go: install golangci-lint (${GOLANGCI_LINT_VERSION})"
+command -v golangci-lint >/dev/null 2>&1 || go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}"
+ok "golangci-lint available"
+
+step "go: format (golangci-lint fmt)"
+fmt_diff="$(golangci-lint fmt --diff)"
+if [ -n "$fmt_diff" ]; then
+  printf '%s\n' "$fmt_diff" >&2
+  die "unformatted files (fix with: golangci-lint fmt)"
 fi
-ok "gofmt clean"
+ok "gofumpt and gci clean"
+
+step "go: lint (golangci-lint run)"
+golangci-lint run
+ok "lint clean"
 
 step "go: build"
 go build ./...
@@ -64,8 +80,16 @@ go build ./...
 step "go: vet"
 go vet ./...
 
-step "go: tests"
+step "go: tests (race detector, coverage >= ${COVERAGE}%)"
 # -count=1 defeats the test cache: a green gate should mean the tests ran.
-go test -count=1 ./...
+# -coverpkg=./... counts the portal code that the HTTP feature tests call.
+go test -race -count=1 -coverpkg=./... -coverprofile=coverage.out ./...
+# Database setup and test helpers are excluded: migration coverage depends on
+# whether RefreshDatabase rebuilds its database copy, so it is not stable.
+awk 'NR == 1 || $1 !~ /^app\/(database|tests)\//' coverage.out > coverage.filtered
+if ! go tool cover -func=coverage.filtered | awk -v min="$COVERAGE" '/^total:/ { sub("%", "", $3); printf "  coverage: %s%% (minimum %s%%)\n", $3, min; exit ($3 + 0 < min) }'; then
+  die "coverage below ${COVERAGE}%"
+fi
+ok "tests pass; coverage >= ${COVERAGE}%"
 
 printf '\n%s✓ all checks passed in %ss%s\n' "$green" "$((SECONDS - started))" "$reset"

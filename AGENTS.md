@@ -18,10 +18,14 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 
 ## Commands
 
-- Run tests: `go test ./...` (filter by name, e.g. `go test ./tests/feature -run Posts`)
+- Auto-fix formatting and lint findings: `make fix`
+- Run tests with coverage: `make test` (race tests and a statement-coverage floor, default 20%, excluding database setup and test helpers; set `COVERAGE=...` to change it, e.g. `make test COVERAGE=60`)
+- Run one test: `go test -race ./tests/feature -run TestName`
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `go run . <command>` if the `laravel` CLI is not installed
 - Vet Go: `go vet ./...`
-- Format Go: `gofmt -w .`
+- Format Go: `golangci-lint fmt`
+- Lint Go: `golangci-lint run`
+- Run everything before you finish: `make check` (runs `./check.sh` then `./security.sh`; `./check.sh` alone is the fast gate without the network security scans)
 - Typecheck frontend: `npm run types:check`
 - Lint/format frontend: `npm run check` / `npm run check:fix`
 - Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
@@ -33,6 +37,18 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - Keep handlers lean and resource-oriented, using standard CRUD actions (`Index`, `Show`, `Create`, `Store`, `Edit`, `Update`, `Destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler package rather than adding custom verb functions to an existing resource.
 - Write expressive, direct, idiomatic Go. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`client.Get`, `client.Post`, etc.) with subsystem fakes (`queuetest.New`, `mailtest.New`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
+
+## Go rules
+
+- Layout stays Laravel Go: `main.go`, `bootstrap/app.go`, `routes/`, `handlers/<feature>/`, `models/`, `services/`, `jobs/`, `listeners/`, `commands/`, `database/`, `tests/feature/`. Handlers are the HTTP layer, models are the store, and services hold shared logic. Do not add `cmd/` or `internal/`.
+- Pass `context.Context` as the first argument in models, services, commands, jobs, listeners, and seeders. Route handlers keep the framework signature `(r *web.Request) *web.Response`; `*web.Request` is the context, so pass `r` on as the context.
+- Return errors. Wrap them with what failed: `fmt.Errorf("create user: %w", err)`. Check wrapped errors with `errors.Is` and `errors.As`.
+- Pass dependencies through `New...` constructors or through `services.New` / `services.From(ctx)`. Define an interface in the package that uses it, and only when there is a real need.
+- Return early. Do not write `else` after a `return`.
+- Read request input through `r.Validate`, `r.Query`, and `r.JSON`. When you decode JSON with `encoding/json` directly, call `DisallowUnknownFields` on the decoder.
+- Write table-driven tests for pure logic and HTTP feature tests for routes (`tests.New(t)`). Test files are exempt from the `funlen` and `cyclop` limits.
+- Do not edit `.golangci.yml` to silence an error. If a finding is wrong, add `//nolint:<linter> // reason` on that line and give the reason.
+- Before you finish, run `make fix` and `make check`. `./check.sh` runs frontend check and build, Go format, lint, build, vet, and race tests with the coverage gate. `./security.sh` runs govulncheck, gosec, npm audit, and gitleaks.
 
 ## Skills
 
