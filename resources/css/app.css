@@ -60,7 +60,7 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Cloudscape (AWS UI) light tokens. */
+/* AWS-UI light tokens. */
 :root {
     --background: #ffffff;
     --foreground: #0f141a;
@@ -97,7 +97,7 @@
     --sidebar-ring: #42b4ff;
 }
 
-/* Cloudscape dark tokens. Kept for a later dark mode pass. */
+/* AWS-UI dark tokens. Kept for a later dark mode pass. */
 .dark {
     --background: #161d26;
     --foreground: #c6c6cd;
