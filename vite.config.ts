@@ -1,8 +1,12 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import inertia from '@inertiajs/vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(({ isSsrBuild }) => ({
     lint: {
@@ -14,6 +18,11 @@ export default defineConfig(({ isSsrBuild }) => ({
         tabWidth: 4,
         singleQuote: true,
         ignorePatterns: ['**/*.md', 'resources/views/**'],
+    },
+    resolve: {
+        alias: {
+            '@': path.resolve(rootDir, './resources/js'),
+        },
     },
     plugins: lazyPlugins(() => [
         laravel({

@@ -1,47 +1,63 @@
-import { usePage } from '@inertiajs/react';
+import { Form } from '@inertiajs/react';
+import AuthLayout from '@/layouts/AuthLayout';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface Props {
     csrfToken: string;
 }
 
 export default function Login({ csrfToken }: Props) {
-    const { errors } = usePage<{ errors: Record<string, string> }>().props;
-
     return (
-        <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-slate-900">
-            <form method="post" action="/login" className="w-full max-w-sm rounded-lg bg-white p-8 shadow">
-                <h1 className="mb-6 text-xl font-semibold">Sign in to the portal</h1>
-                <input type="hidden" name="_token" value={csrfToken} />
+        <AuthLayout>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Sign in to the portal</CardTitle>
+                    <CardDescription>Use your portal account to continue.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Form action="/login" method="post">
+                        {({ processing, errors }) => (
+                            <div className="space-y-4">
+                                <input type="hidden" name="_token" value={csrfToken} />
 
-                <label className="mb-4 block text-sm">
-                    <span className="mb-1 block font-medium">Email</span>
-                    <input
-                        type="email"
-                        name="email"
-                        required
-                        autoFocus
-                        autoComplete="username"
-                        className="w-full rounded border border-slate-300 px-3 py-2"
-                    />
-                    {errors.email && <span className="mt-1 block text-sm text-red-600">{errors.email}</span>}
-                </label>
+                                <div className="space-y-2">
+                                    <Label htmlFor="email">Email</Label>
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        name="email"
+                                        required
+                                        autoFocus
+                                        autoComplete="username"
+                                        aria-invalid={errors.email ? true : undefined}
+                                    />
+                                    {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
+                                </div>
 
-                <label className="mb-4 block text-sm">
-                    <span className="mb-1 block font-medium">Password</span>
-                    <input
-                        type="password"
-                        name="password"
-                        required
-                        autoComplete="current-password"
-                        className="w-full rounded border border-slate-300 px-3 py-2"
-                    />
-                    {errors.password && <span className="mt-1 block text-sm text-red-600">{errors.password}</span>}
-                </label>
+                                <div className="space-y-2">
+                                    <Label htmlFor="password">Password</Label>
+                                    <Input
+                                        id="password"
+                                        type="password"
+                                        name="password"
+                                        required
+                                        autoComplete="current-password"
+                                        aria-invalid={errors.password ? true : undefined}
+                                    />
+                                    {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
+                                </div>
 
-                <button type="submit" className="w-full rounded bg-slate-900 px-4 py-2 font-medium text-white">
-                    Sign in
-                </button>
-            </form>
-        </main>
+                                <Button type="submit" className="w-full" disabled={processing}>
+                                    Sign in
+                                </Button>
+                            </div>
+                        )}
+                    </Form>
+                </CardContent>
+            </Card>
+        </AuthLayout>
     );
 }
