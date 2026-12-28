@@ -13,6 +13,8 @@
 /app
 /app.exe
 /bootstrap/ssr
+/coverage.out
+/coverage.filtered
 /node_modules
 /public/build
 /public/hot

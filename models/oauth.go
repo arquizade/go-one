@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"fmt"
 	"uuid"
 
 	passportoidc "github.com/adrum/laravel-go-passport-oidc"
@@ -11,8 +12,10 @@ import (
 	"go.laravel.com/web"
 )
 
-var _ passport.Connector = User{}
-var _ passportoidc.Claimer = User{}
+var (
+	_ passport.Connector   = User{}
+	_ passportoidc.Claimer = User{}
+)
 
 func (u User) MayConnect(ctx context.Context, client *passport.Client) bool {
 	if u.Status != "active" {
@@ -41,38 +44,41 @@ func (u User) OpenIDClaims(ctx context.Context) (passportoidc.Claims, error) {
 
 	tenantID, err := u.activeTenant(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("openid claims: %w", err)
 	}
 	if tenantID == nil {
 		return claims, nil
 	}
 	claims["tid"] = tenantID.String()
 
+	roles, err := u.rolesForClient(ctx, *tenantID)
+	if err != nil {
+		return nil, fmt.Errorf("openid claims: %w", err)
+	}
+	claims["roles"] = roles
+
+	return claims, nil
+}
+
+func (u User) rolesForClient(ctx context.Context, tenantID uuid.UUID) ([]string, error) {
 	clientID := tokenClientID(ctx)
 	if clientID == "" {
-		return claims, nil
+		return []string{}, nil
 	}
 	app, err := model.Query[Application]().WhereEq("oauth_client_id", clientID).First(ctx)
 	if db.IsNotFound(err) {
-		return claims, nil
+		return []string{}, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("find application: %w", err)
 	}
 
-	assignments, err := model.Query[UserRole]().
-		WhereEq("user_id", u.ID).
-		WhereEq("tenant_id", *tenantID).
-		Get(ctx)
+	roleIDs, err := u.roleIDs(ctx, tenantID)
 	if err != nil {
 		return nil, err
 	}
-	roleIDs := make([]any, 0, len(assignments))
-	for _, assignment := range assignments {
-		roleIDs = append(roleIDs, assignment.RoleID)
-	}
 	if len(roleIDs) == 0 {
-		return claims, nil
+		return []string{}, nil
 	}
 
 	roles, err := model.Query[Role]().
@@ -81,15 +87,30 @@ func (u User) OpenIDClaims(ctx context.Context) (passportoidc.Claims, error) {
 		OrderBy("name").
 		Get(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("list roles: %w", err)
 	}
 	names := make([]string, 0, len(roles))
 	for _, role := range roles {
 		names = append(names, role.Name)
 	}
-	claims["roles"] = names
 
-	return claims, nil
+	return names, nil
+}
+
+func (u User) roleIDs(ctx context.Context, tenantID uuid.UUID) ([]any, error) {
+	assignments, err := model.Query[UserRole]().
+		WhereEq("user_id", u.ID).
+		WhereEq("tenant_id", tenantID).
+		Get(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list role assignments: %w", err)
+	}
+	roleIDs := make([]any, 0, len(assignments))
+	for _, assignment := range assignments {
+		roleIDs = append(roleIDs, assignment.RoleID)
+	}
+
+	return roleIDs, nil
 }
 
 func (u User) activeTenant(ctx context.Context) (*uuid.UUID, error) {
@@ -102,7 +123,7 @@ func (u User) activeTenant(ctx context.Context) (*uuid.UUID, error) {
 		return nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("find active tenant: %w", err)
 	}
 
 	return &membership.TenantID, nil

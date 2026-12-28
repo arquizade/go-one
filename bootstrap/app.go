@@ -57,6 +57,10 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			if cfg.App.Env == config.Local {
+				m.Proxies = []string{"*"}
+			}
+
 			m.Web.Append(auth.Session[models.User]{}, passportoidc.Reauthenticate{})
 
 			m.Web.Append(inertia.Middleware{
